@@ -28,15 +28,18 @@ if (-not (Test-Path $json)) {
     Download "https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp" $json
 }
 
-# ONNX Runtime C++ (CPU)
+# ONNX Runtime C++ (DirectML)
 $ort = Join-Path $third "onnxruntime"
-if (-not (Test-Path (Join-Path $ort "include\\onnxruntime_cxx_api.h"))) {
-    $zip = Join-Path $third "onnxruntime.zip"
-    Download "https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-win-x64-1.22.0.zip" $zip
-    Expand-Archive $zip -DestinationPath $third -Force
-    if (Test-Path (Join-Path $third "onnxruntime-win-x64-1.22.0")) {
-        Move-Item (Join-Path $third "onnxruntime-win-x64-1.22.0") $ort -Force
-    }
+if (-not (Test-Path (Join-Path $ort "include\\dml_provider_factory.h"))) {
+    $zip = Join-Path $third "onnxruntime-directml.zip"
+    Download "https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/Microsoft.ML.OnnxRuntime.DirectML.1.22.0.nupkg" $zip
+    $tmp = Join-Path $third "_ortdml_tmp"
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Expand-Archive $zip -DestinationPath $tmp -Force
+    New-Item -ItemType Directory -Force -Path (Join-Path $ort "include"), (Join-Path $ort "lib") | Out-Null
+    Copy-Item (Join-Path $tmp "build\\native\\include\\*") (Join-Path $ort "include") -Force
+    Copy-Item (Join-Path $tmp "runtimes\\win-x64\\native\\*") (Join-Path $ort "lib") -Force
+    Remove-Item -Recurse -Force $tmp
 }
 
 if (-not (Test-Path (Join-Path $root "models\\yolo26s.onnx"))) {

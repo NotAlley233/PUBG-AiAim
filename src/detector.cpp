@@ -1,6 +1,9 @@
 #include "detector.h"
 
 #include "onnxruntime_cxx_api.h"
+#ifdef AIAIM_USE_DML
+#include "dml_provider_factory.h"
+#endif
 
 #include <filesystem>
 #include <numeric>
@@ -30,13 +33,33 @@ public:
                 return false;
             }
 
-            Ort::SessionOptions opts;
-            opts.SetIntraOpNumThreads(std::max(1, cfg.threads));
-            opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
-            opts.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
-
             const std::wstring wpath = toWide(std::filesystem::absolute(cfg.path).string());
-            session_ = std::make_unique<Ort::Session>(env_, wpath.c_str(), opts);
+            auto makeOptions = [&]() {
+                Ort::SessionOptions opts;
+                opts.SetIntraOpNumThreads(std::max(1, cfg.threads));
+                opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+                opts.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
+                return opts;
+            };
+
+            bool loaded = false;
+#ifdef AIAIM_USE_DML
+            try {
+                auto dmlOpts = makeOptions();
+                Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(dmlOpts, 0));
+                session_ = std::make_unique<Ort::Session>(env_, wpath.c_str(), dmlOpts);
+                provider_ = "DML";
+                loaded = true;
+            } catch (const std::exception& e) {
+                logLine("detector: DirectML unavailable: %s", e.what());
+            }
+#endif
+            if (!loaded) {
+                auto cpuOpts = makeOptions();
+                session_ = std::make_unique<Ort::Session>(env_, wpath.c_str(), cpuOpts);
+                provider_ = "CPU";
+            }
+            name_ = std::filesystem::path(cfg.path).filename().string() + " [" + provider_ + "]";
 
             Ort::AllocatorWithDefaultOptions allocator;
             auto inName = session_->GetInputNameAllocated(0, allocator);
@@ -61,7 +84,8 @@ public:
             memoryInfo_ = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
             input_.assign(static_cast<size_t>(3) * inputW_ * inputH_, 0.0f);
             ready_ = true;
-            logLine("detector: loaded %s (%dx%d)", name_.c_str(), inputW_, inputH_);
+            logLine("detector: loaded %s (%dx%d, provider=%s)", name_.c_str(), inputW_, inputH_,
+                    provider_.c_str());
             return true;
         } catch (const std::exception& e) {
             error = e.what();
@@ -211,6 +235,7 @@ private:
 
     ModelConfig cfg_;
     std::string name_;
+    std::string provider_ = "CPU";
     bool ready_ = false;
     Ort::Env env_{ORT_LOGGING_LEVEL_WARNING, "aiaim"};
     std::unique_ptr<Ort::Session> session_;

@@ -10,7 +10,7 @@ if (-not (Test-Path $cmake)) {
     throw "cmake not found. Install CMake or Visual Studio C++ tools."
 }
 
-if (-not (Test-Path (Join-Path $root "third_party\\onnxruntime\\include\\onnxruntime_cxx_api.h"))) {
+if (-not (Test-Path (Join-Path $root "third_party\\onnxruntime\\include\\dml_provider_factory.h"))) {
     Write-Host "Dependencies missing; running setup.ps1..."
     & (Join-Path $root "setup.ps1")
 }

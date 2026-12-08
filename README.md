@@ -12,7 +12,7 @@ C++20 的 PUBG 视觉辅助工具：**DXGI/GDI 屏幕采集 + ONNX Runtime YOLO 
 |---|---|
 | 屏幕采集 | DXGI Desktop Duplication，失败自动回退 GDI BitBlt；以游戏窗口为中心截取 320×320 ROI |
 | 游戏窗口 | 识别 `TslGame.exe` 进程 + `UnrealWindow` 类；找不到时采集主屏并显示提示 |
-| AI 推理 | ONNX Runtime C++，支持 YOLO26/YOLOv10 end2end `[1,300,6]` 与 YOLOv8/v11 `[1,6,2100]`/`[1,5,2100]` |
+| AI 推理 | ONNX Runtime C++（DirectML GPU，失败自动回退 CPU），支持 YOLO26/YOLOv10 end2end `[1,300,6]` 与 YOLOv8/v11 `[1,6,2100]`/`[1,5,2100]` |
 | 瞄准 | FOV、头部/身体选择、目标粘滞、IoU 关联、平滑、最大步长、死区、速度预判、人体化抖动 |
 | 扳机 | 可选自动点击、触发半径、冷却，默认关闭 |
 | 压枪 | 内置 43 把武器弹道表，按射速间隔逐发补偿，支持水平补偿和强度调节 |
@@ -61,7 +61,7 @@ PUBG-AiAim/
 - 首次运行 `setup.ps1` 会下载：
   - Dear ImGui v1.91.8
   - nlohmann/json v3.11.3
-  - ONNX Runtime 1.22.0 Windows x64 CPU
+  - ONNX Runtime 1.22.0 Windows x64 DirectML
 
 ### 一键
 
@@ -136,7 +136,7 @@ cd build\bin\Release
 ## 6. 限制
 
 1. **鼠标**：默认 `SendInput`。部分游戏使用 Raw Input 时合成鼠标可能无效；此时需要自行接入罗技驱动、KMBox 或其它输入设备。KMBox 目前是文本 UDP 占位协议，需按固件修改 `mouse.cpp::kmSend()`。
-2. **推理**：默认 ONNX Runtime CPU；320×320 YOLO26 在普通 CPU 上约 20–40 ms。需要更高帧率可把 `third_party/onnxruntime` 换成 DirectML/CUDA 包，并在 `detector.cpp` 中追加对应 ExecutionProvider。
+2. **推理**：默认 DirectML GPU；DirectML 下约 3–6 ms；不可用时自动回退 CPU（约 20–40 ms）。需要更低延迟可换 CUDA/TensorRT，并在 `detector.cpp` 中追加对应 ExecutionProvider。
 3. **采集**：DXGI 需要独占输出；OBS 等占用时可能回退 GDI。独占全屏建议使用无边框窗口模式。
 4. **压枪**：弹道值是相对补偿量，实际手感取决于游戏内灵敏度、DPI、开镜倍率；用“压枪强度”和“鼠标增益”调参。
 5. **游戏更新**：窗口类/进程名变化时修改 `capture.cpp` 的 `looksLikePubgWindow()`。

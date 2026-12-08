@@ -120,6 +120,7 @@ void App::captureLoop() {
 
 void App::inferLoop() {
     uint64_t lastSerial = 0;
+    uint64_t inferFrames = 0;
     while (running_) {
         std::shared_ptr<Frame> frame;
         uint64_t serial = 0;
@@ -161,6 +162,10 @@ void App::inferLoop() {
             std::lock_guard<std::mutex> lock(statusMutex_);
             status_.inferMs = result.inferMs;
             status_.detections = static_cast<int>(result.items.size());
+        }
+        if ((++inferFrames % 120) == 0) {
+            logLine("infer: %.2f ms (%s)", result.inferMs,
+                    detector ? detector->name().c_str() : "no detector");
         }
     }
 }

@@ -49,6 +49,11 @@ target_compile_definitions(aiaim PRIVATE
     WIN32_LEAN_AND_MEAN
 )
 
+if(EXISTS "${ORT_DIR}/include/dml_provider_factory.h")
+    target_compile_definitions(aiaim PRIVATE AIAIM_USE_DML=1)
+    message(STATUS "DirectML execution provider enabled")
+endif()
+
 if(MSVC)
     target_compile_options(aiaim PRIVATE /utf-8 /W3 /permissive- /EHsc)
     target_compile_definitions(aiaim PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -56,6 +61,7 @@ endif()
 
 target_link_libraries(aiaim PRIVATE
     d3d11
+    d3d12
     dxgi
     d3dcompiler
     dwmapi
