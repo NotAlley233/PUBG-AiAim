@@ -1,0 +1,58 @@
+{
+  "capture": {
+    "roi": 320,
+    "center_y_fix": 9,
+    "fps": 144,
+    "backend": "dxgi",
+    "window_class": "UnrealWindow"
+  },
+  "model": {
+    "path": "models/yolo26s.onnx",
+    "conf": 0.5,
+    "input": 320,
+    "threads": 2,
+    "enabled": true
+  },
+  "aim": {
+    "enabled": true,
+    "key": 5,
+    "fov": 160.0,
+    "head_only": true,
+    "body_percent": 0.68,
+    "smoothing": 0.35,
+    "max_step": 80.0,
+    "deadzone": 1.0,
+    "prediction_ms": 80.0,
+    "prediction_scale": 1.0,
+    "humanize": 0.2,
+    "sticky": true,
+    "sensitivity": 1.0
+  },
+  "trigger": {
+    "enabled": false,
+    "key": 0,
+    "radius": 6.0,
+    "cooldown_ms": 120
+  },
+  "recoil": {
+    "enabled": true,
+    "weapon": "m416",
+    "scale": 1.0,
+    "horizontal": true
+  },
+  "mouse": {
+    "driver": "sendinput",
+    "km_ip": "192.168.2.188",
+    "km_port": 16385,
+    "sensitivity": 1.0
+  },
+  "overlay": {
+    "enabled": true,
+    "show_boxes": true,
+    "show_fov": true,
+    "show_target": true,
+    "show_labels": true,
+    "menu_on_start": true,
+    "menu_key": 45
+  }
+}
